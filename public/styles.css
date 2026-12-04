@@ -750,6 +750,75 @@ h1 {
 	line-height: 1.35;
 }
 
+.ai-lines {
+	--tone: #35d0a5;
+	background: var(--surface);
+	border-radius: var(--radius);
+	border-top: 3px solid var(--tone);
+	padding: 0.6rem 0.75rem 0.75rem;
+}
+
+.ai-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.ai-head h3 {
+	margin: 0;
+	font-size: 0.8rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--tone);
+	scroll-margin-top: 1rem;
+}
+
+.ai-count {
+	margin-left: 0.4rem;
+	color: var(--muted);
+	font-weight: 600;
+}
+
+.ai-btn {
+	background: var(--tone);
+	color: #06231b;
+	border-color: transparent;
+	font-weight: 700;
+}
+
+.ai-hint {
+	margin: 0.4rem 0 0;
+	font-size: 0.8rem;
+	color: var(--muted);
+}
+
+.ai-list {
+	margin-top: 0.5rem;
+	max-height: 22rem;
+	overflow-y: auto;
+	padding-left: 1.6rem;
+	font-size: 0.82rem;
+	line-height: 1.4;
+	display: grid;
+	gap: 0.2rem;
+}
+
+.ai-list mark {
+	background: none;
+	color: var(--tone);
+	font-weight: 700;
+}
+
+@media (min-width: 60rem) {
+	.ai-list {
+		grid-template-columns: 1fr 1fr;
+		column-gap: 2rem;
+	}
+}
+
 .foot {
 	border-top: 1px solid var(--border);
 	padding: 1.25rem 0;

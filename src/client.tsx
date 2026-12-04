@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Empty, ErrorStrip, Loading } from "./ui";
 import { organize, Results } from "./organize";
 import { lookup } from "./lookup";
+import { AiLines } from "./ai-lines";
 
 const STARTERS = ["flow", "money", "midnight", "hustle", "heart", "city"];
 const SECTIONS = [
@@ -97,7 +98,7 @@ function App() {
 			</main>
 
 			<footer className="foot">
-				<div className="wide">Rhymes from the Datamuse word library · slang and meanings from Urban Dictionary.</div>
+				<div className="wide">Rhymes from the Datamuse and RhymeBrain word libraries · slang and meanings from Urban Dictionary.</div>
 			</footer>
 		</>
 	);
@@ -136,6 +137,8 @@ function ResultsView({ word, r, onPick }: { word: string; r: Results; onPick: (w
 					{r.meaning.example ? <p className="example">“{r.meaning.example}”</p> : null}
 				</section>
 			) : null}
+
+			<AiLines key={word} word={word} r={r} />
 
 			<div className="brackets">
 				{r.sentences.length ? (

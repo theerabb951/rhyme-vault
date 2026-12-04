@@ -51,11 +51,10 @@ export function organize(data: Payload): Results {
 	const sentences: Sentence[] = [];
 	const ranked = [...data.perfect].filter((w) => !w.word.includes(" ") || goodPhrase(w.word)).sort((a, b) => b.score - a.score);
 	const everyday = (list: Word[]) =>
-		list.filter((w) => !w.word.includes(" ") && w.freq >= 1.5).sort((a, b) => b.freq - a.freq);
+		list.filter((w) => !w.word.includes(" ") && w.freq >= 1).sort((a, b) => b.freq - a.freq);
 	const common = [...everyday(data.perfect), ...everyday(data.near)];
-	const multi = ranked.filter((w) => w.word.includes(" ")).slice(0, 3);
+	const multi = ranked.filter((w) => w.word.includes(" ")).slice(0, 12);
 	for (const w of [...common, ...multi]) {
-		if (sentences.length >= 12) break;
 		const slot = slotFor(w.word, w.pos);
 		if (!slot || !decks[slot].length) continue;
 		if (!take(w.word)) continue;
@@ -76,9 +75,8 @@ export function organize(data: Payload): Results {
 	}
 	const perfect = [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([syllables, words]) => ({ syllables, words }));
 
-	const near = [...data.near]
-		.sort((a, b) => b.score - a.score)
-		.filter((w) => goodPhrase(w.word) && take(w.word));
+	// Kept in library order: closest near rhymes first, then the second library, then slant rhymes.
+	const near = data.near.filter((w) => goodPhrase(w.word) && take(w.word));
 
 	return {
 		meaning: data.meaning,

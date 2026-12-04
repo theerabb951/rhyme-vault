@@ -6,7 +6,37 @@ type Line = { word: string; before: string; after: string };
 
 const PER_BATCH = 25;
 
-const SYSTEM = `You are a songwriting assistant inside a rhyming dictionary app.
+const SYSTEM = `You are a skilled songwriter inside a rhyming dictionary app.
+You write single lyric lines in natural, everyday English. Every line must make complete, logical sense to a normal reader.
+
+THE MOST IMPORTANT RULE: the rhyme word is the VERY LAST word of the line. Nothing comes after it except one punctuation mark.
+
+Other rules:
+- Each line uses ONE rhyme word from the list, used with its real, normal meaning and in a grammatically correct way.
+- Only pick words that fit naturally. Skip any word that is obscure, a name, or that you cannot use sensibly. Fewer good lines beat many bad ones.
+- Never use the same rhyme word twice, and never two forms of one word (beat and beats count as the same).
+- Every line has a different subject and image, and no two lines start with the same word.
+- Each line is one full sentence of 7 to 15 words, clean enough for any audience.
+
+Good (word "apart"): "We grew up on the same block, but life pulled us apart."
+Good (word "start"): "Every big dream needs a small and scary start."
+Bad (word "start"): "We start again tomorrow morning." (the word is not at the end)
+Bad: "I wrote this verse to tell you about the descartes." (makes no sense)
+Bad: "Turn the speakers up and let the whole room insert." (wrong meaning, no sense)
+
+Before replying, reread every line and drop any that does not end on its word or does not make sense.
+Reply in JSON only: {"lines":[{"word":"<rhyme word from the list>","line":"<the full sentence>"}]}`;
+
+function candidates(r: Results, taken: Set<string>): string[] {
+	const byFreq = (list: { word: string; freq: number }[]) =>
+		list.filter((w) => w.freq >= 2 && /^[a-z][a-z' -]*$/.test(w.word)).sort((a, b) => b.freq - a.freq).map((w) => w.word);
+	// True rhymes first, everyday words only, so the writer is not pushed into odd ones.
+	const all = [...byFreq(r.perfect.flatMap((g) => g.words)), ...r.phrases.map((w) => w.word), ...byFreq(r.near)];
+	return all.filter((w) => !taken.has(key(w))).slice(0, 70);
+}
+
+function escape(s: string): string {
+	return s.replace(/[.*+?^${}()|[\]\\]/g, "\\const SYSTEM = `You are a songwriting assistant inside a rhyming dictionary app.
 You write single example lyric lines in natural, everyday English that make complete sense on their own.
 Rules:
 - Each line uses exactly ONE rhyme word from the list you are given, and that word ends the line.
@@ -30,6 +60,22 @@ function split(line: string, word: string): Line | null {
 	const i = line.toLowerCase().lastIndexOf(word.toLowerCase());
 	if (i < 0) return null;
 	return { word: line.slice(i, i + word.length), before: line.slice(0, i), after: line.slice(i + word.length) };
+}");
+}
+
+// Accept a line only when its rhyme word is the last word, followed by nothing but punctuation.
+function split(line: string, word: string): Line | null {
+	const m = line.match(new RegExp(`^(.*\\S\\s)(${escape(word)})([\\s.!?,;:"'”’…)-]*)import React, { useRef, useState } from "react";
+import { AI_PAUSED_CODES, AiError, askAi } from "./ai-client";
+import { key, Results } from "./organize";
+
+type Line = { word: string; before: string; after: string };
+
+const PER_BATCH = 25;
+
+, "i"));
+	if (!m) return null;
+	return { before: m[1], word: m[2], after: m[3].trim() || "." };
 }
 
 export function AiLines({ word, r }: { word: string; r: Results }) {
@@ -55,7 +101,7 @@ export function AiLines({ word, r }: { word: string; r: Results }) {
 					{ role: "system", content: SYSTEM },
 					{
 						role: "user",
-						content: `Searched word: "${word}".\nWrite ${Math.min(PER_BATCH, pool.length)} lines, each ending with a different word from this list:\n${pool.join(", ")}`,
+						content: `Searched word: "${word}".\nWrite up to ${Math.min(PER_BATCH, pool.length)} lines. Each line must END with a different word from this list, and must make sense:\n${pool.join(", ")}`,
 					},
 				],
 				{ json: true, maxTokens: 2048 },

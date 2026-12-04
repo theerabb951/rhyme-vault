@@ -50,9 +50,9 @@ export function organize(data: Payload): Results {
 	const decks = makeDecks(data.word);
 	const sentences: Sentence[] = [];
 	const ranked = [...data.perfect].filter((w) => !w.word.includes(" ") || goodPhrase(w.word)).sort((a, b) => b.score - a.score);
-	const common = [...data.perfect, ...data.near]
-		.filter((w) => !w.word.includes(" ") && w.freq >= 1.5)
-		.sort((a, b) => b.freq - a.freq);
+	const everyday = (list: Word[]) =>
+		list.filter((w) => !w.word.includes(" ") && w.freq >= 1.5).sort((a, b) => b.freq - a.freq);
+	const common = [...everyday(data.perfect), ...everyday(data.near)];
 	const multi = ranked.filter((w) => w.word.includes(" ")).slice(0, 3);
 	for (const w of [...common, ...multi]) {
 		if (sentences.length >= 12) break;

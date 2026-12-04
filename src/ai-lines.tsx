@@ -31,8 +31,34 @@ function candidates(r: Results, taken: Set<string>): string[] {
 	const byFreq = (list: { word: string; freq: number }[]) =>
 		list.filter((w) => w.freq >= 2 && /^[a-z][a-z' -]*$/.test(w.word)).sort((a, b) => b.freq - a.freq).map((w) => w.word);
 	// True rhymes first, everyday words only, so the writer is not pushed into odd ones.
-	const all = [...byFreq(r.perfect.flatMap((g) => g.words)), ...r.phrases.map((w) => w.word), ...byFreq(r.near)];
+	// Single words only: phrases like "fine art" and "graphic art" would end lines on the same word.
+	const all = [...byFreq(r.perfect.flatMap((g) => g.words)), ...byFreq(r.near)].filter((w) => !w.includes(" "));
 	return all.filter((w) => !taken.has(key(w))).slice(0, 70);
+}
+
+// Pull every line out of the reply, even when the JSON is cut short or shaped differently.
+function extractLines(text: string): string[] {
+	try {
+		const parsed = JSON.parse(text);
+		const list = Array.isArray(parsed) ? parsed : parsed?.lines;
+		if (Array.isArray(list)) {
+			return list.map((it: unknown) => (typeof it === "string" ? it : (it as { line?: unknown })?.line)).filter((l): l is string => typeof l === "string");
+		}
+	} catch {
+		// fall through to the forgiving scan
+	}
+	const out: string[] = [];
+	const re = /"line"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+	let m: RegExpExecArray | null;
+	while ((m = re.exec(text))) out.push(m[1].replace(/\\"/g, '"').replace(/\\n/g, " "));
+	return out;
+}
+
+function lastWord(line: string): string {
+	let end = line.length;
+	while (end > 0 && TRAILING.has(line[end - 1])) end--;
+	const words = line.slice(0, end).split(/\s+/);
+	return words[words.length - 1] || "";
 }
 
 const TRAILING = new Set([" ", ".", "!", "?", ",", ";", ":", '"', "'", "”", "’", "…", ")", "-"]);
@@ -54,7 +80,6 @@ export function AiLines({ word, r }: { word: string; r: Results }) {
 	const [note, setNote] = useState<string | null>(null);
 	const [paused, setPaused] = useState(false);
 	const used = useRef(new Set<string>([key(word), ...r.sentences.map((s) => key(s.word))]));
-	const openers = useRef(new Set<string>());
 	const heading = useRef<HTMLHeadingElement>(null);
 
 	async function write() {
@@ -66,35 +91,33 @@ export function AiLines({ word, r }: { word: string; r: Results }) {
 		setBusy(true);
 		setNote(null);
 		try {
-			const text = await askAi(
-				[
-					{ role: "system", content: SYSTEM },
-					{
-						role: "user",
-						content: `Searched word: "${word}".\nWrite up to ${Math.min(PER_BATCH, pool.length)} lines. Each line must END with a different word from this list, and must make sense:\n${pool.join(", ")}`,
-					},
-				],
-				{ json: true, maxTokens: 2048 },
-			);
-			let parsed: { lines?: { word?: unknown; line?: unknown }[] } = {};
-			try {
-				parsed = JSON.parse(text);
-			} catch {
-				parsed = {};
-			}
-			const allowed = new Set(pool.map((w) => key(w)));
 			const fresh: Line[] = [];
-			for (const item of parsed.lines || []) {
-				if (typeof item.word !== "string" || typeof item.line !== "string") continue;
-				const k = key(item.word);
-				const opener = item.line.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-				// Enforce the no-repeat rule here too, whatever the reply says.
-				if (!allowed.has(k) || used.current.has(k) || openers.current.has(opener)) continue;
-				const parts = split(item.line.trim().slice(0, 240), item.word);
-				if (!parts) continue;
-				used.current.add(k);
-				openers.current.add(opener);
-				fresh.push(parts);
+			// Ask once more with the words left over when too few lines pass the checks.
+			for (let round = 0; round < 2 && fresh.length < 12; round++) {
+				const left = round === 0 ? pool : candidates(r, used.current);
+				if (!left.length) break;
+				const text = await askAi(
+					[
+						{ role: "system", content: SYSTEM },
+						{
+							role: "user",
+							content: `Searched word: "${word}".\nWrite ${Math.min(PER_BATCH, left.length)} lines. Each line must END with a different word from this list, and must make sense:\n${left.join(", ")}`,
+						},
+					],
+					{ json: true, maxTokens: 3500 },
+				);
+				const allowed = new Set(left.map((w) => key(w)));
+				for (const raw of extractLines(text)) {
+					const line = raw.trim().slice(0, 240);
+					const end = lastWord(line);
+					const k = key(end);
+					// The line must end on an unused rhyme from the list, whatever the reply claims.
+					if (!allowed.has(k) || used.current.has(k)) continue;
+					const parts = split(line, end);
+					if (!parts) continue;
+					used.current.add(k);
+					fresh.push(parts);
+				}
 			}
 			if (!fresh.length) setNote("The writer came back empty that time. Press the button to try again.");
 			setLines((prev) => [...prev, ...fresh]);

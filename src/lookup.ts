@@ -44,8 +44,13 @@ async function urban(term: string): Promise<Slang | null> {
 const NOT_ENGLISH =
 	/surname|given name|male name|female name|archaic|obsolete|spelling of|form of|abbreviation|initialism|acronym|band\b|romanization|transliteration|vowel|letter of|city in|town in|village in|river in|province|language|currency|\((spanish|french|italian|portuguese|latin|german|japanese|chinese|hawaiian|hindi)/i;
 
+const SHORT_WORDS = new Set(["a", "i", "o", "oh", "ah", "aw", "go", "so", "no", "yo", "lo", "do", "to", "we", "me", "he", "be", "my", "by", "hi", "up", "us", "ax", "ox", "ya", "ma", "pa"]);
+
 function englishWord(w: DmWord): boolean {
 	const defs = w.defs || [];
+	const freq = Number((w.tags || []).find((t) => t.startsWith("f:"))?.slice(2) ?? 0);
+	if (freq < 0.01) return false;
+	if (w.word.length <= 2 && !SHORT_WORDS.has(w.word.toLowerCase())) return false;
 	// Datamuse marks proper nouns with a capital "N" before the definition.
 	return defs.some((d) => !d.startsWith("N\t") && !NOT_ENGLISH.test(d));
 }

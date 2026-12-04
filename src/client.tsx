@@ -148,7 +148,6 @@ function ResultsView({ word, r, onPick }: { word: string; r: Results; onPick: (w
 										<button type="button" className="slang-term" onClick={() => onPick(u.term)}>
 											{u.term}
 										</button>
-										<span className="votes">{u.thumbs.toLocaleString()} upvotes</span>
 										<p>{u.definition}</p>
 										{u.example ? <p className="example">“{u.example}”</p> : null}
 									</li>

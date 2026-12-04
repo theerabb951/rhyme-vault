@@ -22,10 +22,10 @@ async function urban(term: string): Promise<Slang | null> {
 		};
 		const list = (data.list || []).filter((d) => d.word.toLowerCase().trim() === term.toLowerCase().trim());
 		if (!list.length) return null;
-		list.sort((a, b) => b.thumbs_up - b.thumbs_down - (a.thumbs_up - a.thumbs_down));
-		const top = list[0];
-		if (top.thumbs_up < 15) return null;
-		return { term: top.word, definition: clean(top.definition, 260), example: clean(top.example, 200), thumbs: top.thumbs_up };
+		// The first entry is the dictionary's own top pick.
+		const top = list.find((d) => d.definition && d.definition.length > 12);
+		if (!top) return null;
+		return { term: top.word, definition: clean(top.definition, 260), example: clean(top.example, 200) };
 	} catch {
 		return null;
 	}

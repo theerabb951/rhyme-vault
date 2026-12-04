@@ -137,84 +137,100 @@ function ResultsView({ word, r, onPick }: { word: string; r: Results; onPick: (w
 				</section>
 			) : null}
 
-			<div className="columns">
-				<div className="stack">
-					{r.urban.length ? (
-						<section id="urban" className="panel c-urban">
-							<h3>Urban slang that rhymes</h3>
-							<ul className="slang-list">
-								{r.urban.map((u) => (
-									<li key={u.term} className="slang">
-										<button type="button" className="slang-term" onClick={() => onPick(u.term)}>
-											{u.term}
-										</button>
-										<p>{u.definition}</p>
-										{u.example ? <p className="example">“{u.example}”</p> : null}
-									</li>
-								))}
-							</ul>
-						</section>
-					) : null}
-
-					{r.sentences.length ? (
-						<section id="sentences" className="panel c-sentences">
-							<h3>Complete sentences</h3>
-							<ol className="lines">
-								{r.sentences.map((s) => (
-									<li key={s.word}>
-										{s.before}
-										<mark>{s.word}</mark>
-										{s.after}
-									</li>
-								))}
-							</ol>
-						</section>
-					) : null}
-				</div>
-
-				<div className="stack">
-					{r.perfect.length ? (
-						<section id="perfect" className="panel c-perfect">
-							<h3>Perfect rhymes</h3>
-							{r.perfect.map((g) => (
-								<div key={g.syllables} className="syl">
-									<h4>
-										{g.syllables} syllable{g.syllables > 1 ? "s" : ""}
-									</h4>
-									<WordCloud words={g.words.map((w) => w.word)} onPick={onPick} />
-								</div>
+			<div className="brackets">
+				{r.sentences.length ? (
+					<section id="sentences" className="bracket wide-bracket c-sentences">
+						<h3>Complete sentences</h3>
+						<ol className="lines">
+							{r.sentences.map((s) => (
+								<li key={s.word}>
+									{s.before}
+									<mark>{s.word}</mark>
+									{s.after}
+								</li>
 							))}
-						</section>
-					) : null}
+						</ol>
+					</section>
+				) : null}
 
-					{r.phrases.length ? (
-						<section id="phrases" className="panel c-phrases">
-							<h3>Phrases</h3>
-							<WordCloud words={r.phrases.map((w) => w.word)} onPick={onPick} />
-						</section>
-					) : null}
+				{chunk(r.urban, SLANG_PER_BRACKET).map((part, i) => (
+					<section key={`u${i}`} id={i === 0 ? "urban" : undefined} className="bracket c-urban">
+						<h3>Urban slang{i > 0 ? " (cont.)" : ""}</h3>
+						<ul className="slang-list">
+							{part.map((u) => (
+								<li key={u.term} className="slang" title={u.definition}>
+									<button type="button" className="slang-term" onClick={() => onPick(u.term)}>
+										{u.term}
+									</button>
+									<p>{u.definition}</p>
+								</li>
+							))}
+						</ul>
+					</section>
+				))}
 
-					{r.near.length ? (
-						<section id="near" className="panel c-near">
-							<h3>Near rhymes</h3>
-							<WordCloud words={r.near.map((w) => w.word)} onPick={onPick} />
-						</section>
-					) : null}
-				</div>
+				{r.perfect.map((g, gi) =>
+					chunk(g.words.map((w) => w.word), WORDS_PER_BRACKET).map((part, i) => (
+						<Bracket
+							key={`p${g.syllables}-${i}`}
+							id={gi === 0 && i === 0 ? "perfect" : undefined}
+							tone="c-perfect"
+							title={`${g.syllables} syllable${g.syllables > 1 ? "s" : ""}${i > 0 ? " (cont.)" : ""}`}
+							words={part}
+							onPick={onPick}
+						/>
+					)),
+				)}
+
+				{chunk(r.phrases.map((w) => w.word), WORDS_PER_BRACKET).map((part, i) => (
+					<Bracket
+						key={`ph${i}`}
+						id={i === 0 ? "phrases" : undefined}
+						tone="c-phrases"
+						title={`Phrases${i > 0 ? " (cont.)" : ""}`}
+						words={part}
+						onPick={onPick}
+					/>
+				))}
+
+				{chunk(r.near.map((w) => w.word), WORDS_PER_BRACKET).map((part, i) => (
+					<Bracket
+						key={`n${i}`}
+						id={i === 0 ? "near" : undefined}
+						tone="c-near"
+						title={`Near rhymes${i > 0 ? " (cont.)" : ""}`}
+						words={part}
+						onPick={onPick}
+					/>
+				))}
 			</div>
 		</div>
 	);
 }
 
-function WordCloud({ words, onPick }: { words: string[]; onPick: (w: string) => void }) {
+const WORDS_PER_BRACKET = 30;
+const SLANG_PER_BRACKET = 10;
+
+function chunk<T>(list: T[], size: number): T[][] {
+	const out: T[][] = [];
+	for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+	return out;
+}
+
+function Bracket(props: { id?: string; tone: string; title: string; words: string[]; onPick: (w: string) => void }) {
 	return (
-		<div className="cloud">
-			{words.map((w) => (
-				<button key={w} type="button" className="word" onClick={() => onPick(w)} title={`Search rhymes for ${w}`}>
-					{w}
-				</button>
-			))}
-		</div>
+		<section id={props.id} className={`bracket ${props.tone}`}>
+			<h3>{props.title}</h3>
+			<ul className="bracket-list">
+				{props.words.map((w) => (
+					<li key={w}>
+						<button type="button" className="word" onClick={() => props.onPick(w)} title={`Search rhymes for ${w}`}>
+							{w}
+						</button>
+					</li>
+				))}
+			</ul>
+		</section>
 	);
 }
 

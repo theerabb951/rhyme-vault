@@ -40,11 +40,21 @@ async function urban(term: string): Promise<Slang | null> {
 	}
 }
 
+// Dictionary entries that mark a word as a name, an old spelling or a foreign term rather than everyday English.
+const NOT_ENGLISH =
+	/surname|given name|male name|female name|archaic|obsolete|spelling of|form of|abbreviation|initialism|acronym|band\b|romanization|transliteration|vowel|letter of|city in|town in|village in|river in|province|language|currency|\((spanish|french|italian|portuguese|latin|german|japanese|chinese|hawaiian|hindi)/i;
+
+function englishWord(w: DmWord): boolean {
+	const defs = w.defs || [];
+	// Datamuse marks proper nouns with a capital "N" before the definition.
+	return defs.some((d) => !d.startsWith("N\t") && !NOT_ENGLISH.test(d));
+}
+
 function slim(list: DmWord[]): Word[] {
 	return list
 		// Only words with an English dictionary entry, and no names of people or places:
 		// this drops the Spanish and other foreign words the library picks up.
-		.filter((w) => /^[a-z' -]+$/i.test(w.word) && (w.defs?.length ?? 0) > 0 && !(w.tags || []).includes("prop"))
+		.filter((w) => /^[a-z' -]+$/i.test(w.word) && englishWord(w) && !(w.tags || []).includes("prop"))
 		.map((w) => ({
 			word: w.word,
 			score: w.score ?? 0,

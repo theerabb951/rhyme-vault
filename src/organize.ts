@@ -51,7 +51,7 @@ export function organize(data: Payload): Results {
 	const sentences: Sentence[] = [];
 	const ranked = [...data.perfect].filter((w) => !w.word.includes(" ") || goodPhrase(w.word)).sort((a, b) => b.score - a.score);
 	const common = [...data.perfect, ...data.near]
-		.filter((w) => !w.word.includes(" ") && w.freq >= 0.8)
+		.filter((w) => !w.word.includes(" ") && w.freq >= 1.5)
 		.sort((a, b) => b.freq - a.freq);
 	const multi = ranked.filter((w) => w.word.includes(" ")).slice(0, 3);
 	for (const w of [...common, ...multi]) {

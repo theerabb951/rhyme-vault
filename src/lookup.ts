@@ -38,7 +38,8 @@ function slim(list: DmWord[]): Word[] {
 			word: w.word,
 			score: w.score ?? 0,
 			syllables: w.numSyllables ?? 0,
-			pos: (w.tags || []).filter((t) => ["n", "v", "adj", "adv"].includes(t)),
+			// Place names and other proper nouns never go into a sentence slot.
+			pos: (w.tags || []).includes("prop") ? [] : (w.tags || []).filter((t) => ["n", "v", "adj", "adv"].includes(t)),
 			freq: Number((w.tags || []).find((t) => t.startsWith("f:"))?.slice(2) ?? 0),
 		}));
 }

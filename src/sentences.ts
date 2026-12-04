@@ -58,16 +58,27 @@ const PHRASE = [
 
 export type Slot = "noun" | "base" | "ing" | "ed" | "adj" | "adv" | "phrase";
 
+const SMALL_WORDS = new Set(
+	"so no go though although ago also too below above unto into onto upon o oh yo ho lo whoa so-so whom who you they them their there then than very really yet both either neither each every much more most such quite rather already almost always ever never maybe".split(
+		" ",
+	),
+);
+
 export function slotFor(word: string, pos: string[]): Slot | null {
 	if (word.includes(" ")) return "phrase";
-	if (pos.includes("v")) {
-		if (word.endsWith("ing")) return "ing";
-		if (word.endsWith("ed")) return "ed";
+	const w = word.toLowerCase();
+	if (w.length < 3 || SMALL_WORDS.has(w) || !pos.length) return null;
+	// Only the word's most likely use, so "ratio" is never treated as a verb.
+	const main = pos[0];
+	if (main === "v") {
+		if (w.endsWith("ing")) return "ing";
+		if (w.endsWith("ed")) return "ed";
+		if (w.endsWith("s")) return null;
 		return "base";
 	}
-	if (pos.includes("adj")) return "adj";
-	if (pos.includes("n")) return "noun";
-	if (pos.includes("adv")) return "adv";
+	if (main === "adj") return "adj";
+	if (main === "n") return "noun";
+	if (main === "adv" && w.endsWith("ly")) return "adv";
 	return null;
 }
 

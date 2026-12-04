@@ -4,6 +4,7 @@ import { Empty, ErrorStrip, Loading } from "./ui";
 import { organize, Results } from "./organize";
 import { lookup } from "./lookup";
 import { AiLines } from "./ai-lines";
+import { VerseWriter } from "./verse-writer";
 
 const STARTERS = ["flow", "money", "midnight", "hustle", "heart", "city"];
 const SECTIONS = [
@@ -139,6 +140,7 @@ function ResultsView({ word, r, onPick }: { word: string; r: Results; onPick: (w
 			) : null}
 
 			<AiLines key={word} word={word} r={r} />
+			<VerseWriter key={`v-${word}`} word={word} r={r} />
 
 			<div className="brackets">
 				{r.sentences.length ? (

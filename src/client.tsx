@@ -1,7 +1,8 @@
 import React, { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Empty, ErrorStrip, Loading } from "./ui";
-import { organize, Results, Payload } from "./organize";
+import { organize, Results } from "./organize";
+import { lookup } from "./lookup";
 
 const STARTERS = ["flow", "money", "midnight", "hustle", "heart", "city"];
 const SECTIONS = [
@@ -29,10 +30,7 @@ function App() {
 		setError(null);
 		setResults(null);
 		try {
-			const res = await fetch(`./api/rhymes?word=${encodeURIComponent(word)}`);
-			const data = await res.json();
-			if (!res.ok) throw new Error(data.error || "Search failed.");
-			setResults(organize(data as Payload));
+			setResults(organize(await lookup(word)));
 			setTimeout(() => top.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Search failed. Try again.");

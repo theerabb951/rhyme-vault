@@ -8,10 +8,19 @@ function clean(text: string, max: number): string {
 }
 
 async function datamuse(query: string): Promise<DmWord[]> {
-	const res = await fetch(`https://api.datamuse.com/words?${query}`);
-	if (!res.ok) throw new Error("The rhyme library did not answer. Try again.");
-	return (await res.json()) as DmWord[];
+	for (let attempt = 0; attempt < 3; attempt++) {
+		try {
+			const res = await fetch(`https://api.datamuse.com/words?${query}`);
+			if (res.ok) return (await res.json()) as DmWord[];
+		} catch {
+			// The library sometimes refuses a burst of requests; wait and try again.
+		}
+		await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+	}
+	throw new Error("The rhyme library did not answer. Try again in a moment.");
 }
+
+const cache = new Map<string, Payload>();
 
 async function urban(term: string): Promise<Slang | null> {
 	try {
@@ -46,8 +55,11 @@ function slim(list: DmWord[]): Word[] {
 
 export async function lookup(raw: string): Promise<Payload> {
 	const word = raw.trim().toLowerCase().slice(0, 60);
+	const hit = cache.get(word);
+	if (hit) return hit;
 	const q = encodeURIComponent(word);
-	const [perfect, near] = await Promise.all([datamuse(`rel_rhy=${q}&max=1000&md=psf`), datamuse(`rel_nry=${q}&max=400&md=psf`)]);
+	const perfect = await datamuse(`rel_rhy=${q}&max=1000&md=psf`);
+	const near = await datamuse(`rel_nry=${q}&max=400&md=psf`);
 	const p = slim(perfect);
 	const n = slim(near);
 
@@ -67,5 +79,7 @@ export async function lookup(raw: string): Promise<Payload> {
 		}
 	}
 	const [meaning, ...slang] = await Promise.all([urban(word), ...picks.map((t) => urban(t))]);
-	return { word, meaning, perfect: p, near: n, urban: slang.filter((s): s is Slang => !!s) };
+	const payload = { word, meaning, perfect: p, near: n, urban: slang.filter((s): s is Slang => !!s) };
+	cache.set(word, payload);
+	return payload;
 }

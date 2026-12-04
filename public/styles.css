@@ -653,6 +653,13 @@ h1 {
 	grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
 	gap: 0.5rem;
 	align-items: start;
+	/* All results scroll inside their own box instead of stretching the page */
+	max-height: 75vh;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 0.5rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
 }
 
 .bracket {

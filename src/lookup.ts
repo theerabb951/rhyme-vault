@@ -1,6 +1,6 @@
 import type { Payload, Slang, Word } from "./organize";
 
-type DmWord = { word: string; score?: number; numSyllables?: number; tags?: string[] };
+type DmWord = { word: string; score?: number; numSyllables?: number; tags?: string[]; defs?: string[] };
 
 function clean(text: string, max: number): string {
 	const t = (text || "").replace(/\[|\]/g, "").replace(/\r/g, "").replace(/\n{2,}/g, "\n").trim();
@@ -42,7 +42,9 @@ async function urban(term: string): Promise<Slang | null> {
 
 function slim(list: DmWord[]): Word[] {
 	return list
-		.filter((w) => /^[a-z' -]+$/i.test(w.word))
+		// Only words with an English dictionary entry, and no names of people or places:
+		// this drops the Spanish and other foreign words the library picks up.
+		.filter((w) => /^[a-z' -]+$/i.test(w.word) && (w.defs?.length ?? 0) > 0 && !(w.tags || []).includes("prop"))
 		.map((w) => ({
 			word: w.word,
 			score: w.score ?? 0,
@@ -58,8 +60,8 @@ export async function lookup(raw: string): Promise<Payload> {
 	const hit = cache.get(word);
 	if (hit) return hit;
 	const q = encodeURIComponent(word);
-	const perfect = await datamuse(`rel_rhy=${q}&max=1000&md=psf`);
-	const near = await datamuse(`rel_nry=${q}&max=400&md=psf`);
+	const perfect = await datamuse(`rel_rhy=${q}&max=1000&md=psfd`);
+	const near = await datamuse(`rel_nry=${q}&max=1000&md=psfd`);
 	const p = slim(perfect);
 	const n = slim(near);
 

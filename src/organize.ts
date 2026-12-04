@@ -78,15 +78,14 @@ export function organize(data: Payload): Results {
 
 	const near = [...data.near]
 		.sort((a, b) => b.score - a.score)
-		.filter((w) => goodPhrase(w.word) && take(w.word))
-		.slice(0, 160);
+		.filter((w) => goodPhrase(w.word) && take(w.word));
 
 	return {
 		meaning: data.meaning,
 		urban,
 		sentences,
 		perfect,
-		phrases: phrases.slice(0, 80),
+		phrases,
 		near,
 		total: used.size - 1,
 	};

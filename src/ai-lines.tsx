@@ -32,7 +32,9 @@ function candidates(r: Results, taken: Set<string>): string[] {
 		list.filter((w) => w.freq >= 2 && /^[a-z][a-z' -]*$/.test(w.word)).sort((a, b) => b.freq - a.freq).map((w) => w.word);
 	// True rhymes first, everyday words only, so the writer is not pushed into odd ones.
 	// Single words only: phrases like "fine art" and "graphic art" would end lines on the same word.
-	const all = [...byFreq(r.perfect.flatMap((g) => g.words)), ...byFreq(r.near)].filter((w) => !w.includes(" "));
+	// Many true rhymes sit in the slang list, so offer those before the looser near rhymes.
+	const slang = r.urban.map((u) => u.term.toLowerCase()).filter((t) => /^[a-z]+$/.test(t));
+	const all = [...byFreq(r.perfect.flatMap((g) => g.words)), ...slang, ...byFreq(r.near)].filter((w) => !w.includes(" "));
 	return all.filter((w) => !taken.has(key(w))).slice(0, 70);
 }
 

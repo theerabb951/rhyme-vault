@@ -21,8 +21,8 @@ Other rules:
 Good (word "apart"): "We grew up on the same block, but life pulled us apart."
 Good (word "start"): "Every big dream needs a small and scary start."
 Bad (word "start"): "We start again tomorrow morning." (the word is not at the end)
-Bad: "I wrote this verse to tell you about the descartes." (makes no sense)
-Bad: "Turn the speakers up and let the whole room insert." (wrong meaning, no sense)
+Bad (word "descartes"): "I wrote this verse to tell you about the descartes." (makes no sense)
+Bad (word "insert"): "Turn the speakers up and let the whole room insert." (wrong meaning, no sense)
 
 Before replying, reread every line and drop any that does not end on its word or does not make sense.
 Reply in JSON only: {"lines":[{"word":"<rhyme word from the list>","line":"<the full sentence>"}]}`;
@@ -35,47 +35,17 @@ function candidates(r: Results, taken: Set<string>): string[] {
 	return all.filter((w) => !taken.has(key(w))).slice(0, 70);
 }
 
-function escape(s: string): string {
-	return s.replace(/[.*+?^${}()|[\]\\]/g, "\\const SYSTEM = `You are a songwriting assistant inside a rhyming dictionary app.
-You write single example lyric lines in natural, everyday English that make complete sense on their own.
-Rules:
-- Each line uses exactly ONE rhyme word from the list you are given, and that word ends the line.
-- Never use the same rhyme word twice, and never use two forms of one word (beat and beats count as the same).
-- Every line must be completely different: a different subject, image and sentence shape. Do not start two lines with the same word.
-- Do not lean on the same filler words over and over (avoid repeating words like "night", "heart", "baby", "grind" across lines).
-- Each line is one full sentence of 8 to 16 words, clean enough for any audience.
-Reply in JSON only: {"lines":[{"word":"<rhyme word from the list>","line":"<the full sentence>"}]}`;
-
-function candidates(r: Results, taken: Set<string>): string[] {
-	const all = [
-		...r.perfect.flatMap((g) => g.words.map((w) => w.word)),
-		...r.phrases.map((w) => w.word),
-		...r.near.map((w) => w.word),
-		...r.urban.map((u) => u.term),
-	];
-	return all.filter((w) => !taken.has(key(w))).slice(0, 220);
-}
-
-function split(line: string, word: string): Line | null {
-	const i = line.toLowerCase().lastIndexOf(word.toLowerCase());
-	if (i < 0) return null;
-	return { word: line.slice(i, i + word.length), before: line.slice(0, i), after: line.slice(i + word.length) };
-}");
-}
+const TRAILING = new Set([" ", ".", "!", "?", ",", ";", ":", '"', "'", "”", "’", "…", ")", "-"]);
 
 // Accept a line only when its rhyme word is the last word, followed by nothing but punctuation.
 function split(line: string, word: string): Line | null {
-	const m = line.match(new RegExp(`^(.*\\S\\s)(${escape(word)})([\\s.!?,;:"'”’…)-]*)import React, { useRef, useState } from "react";
-import { AI_PAUSED_CODES, AiError, askAi } from "./ai-client";
-import { key, Results } from "./organize";
-
-type Line = { word: string; before: string; after: string };
-
-const PER_BATCH = 25;
-
-, "i"));
-	if (!m) return null;
-	return { before: m[1], word: m[2], after: m[3].trim() || "." };
+	let end = line.length;
+	while (end > 0 && TRAILING.has(line[end - 1])) end--;
+	const start = end - word.length;
+	if (start <= 0) return null;
+	if (line.slice(start, end).toLowerCase() !== word.toLowerCase()) return null;
+	if (!/\s/.test(line[start - 1])) return null;
+	return { before: line.slice(0, start), word: line.slice(start, end), after: line.slice(end).trim() || "." };
 }
 
 export function AiLines({ word, r }: { word: string; r: Results }) {
